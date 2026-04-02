@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Short-Term Care Pre-Screening Medical Questionnaire</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --navy:   #22395E;
+      --green:  #85B234;
+      --green2: #6a9228;
+      --gpale:  #f0f7e0;
+      --red:    #8b2020;
+      --rpale:  #fdf0f0;
+      --ink:    #1c1c1e;
+      --ink2:   #3a3a42;
+      --ink3:   #6e6e78;
+      --bg:     #f4f2ee;
+      --bg2:    #ece9e2;
+      --white:  #ffffff;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 16px rgba(0,0,0,.08);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,.13);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    /* ── LAYOUT ── */
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+    .logo-bar { background: var(--navy); border-radius: var(--radius); padding: 24px 20px; text-align: center; margin-bottom: 16px; box-shadow: var(--shadow); }
+    .logo-bar img { height: 120px; width: auto; max-width: 90%; object-fit: contain; display: block; margin: 0 auto; }
+    .eyebrow { text-align: center; font-size: 12px; font-weight: 600; letter-spacing: 2.5px; color: var(--green); text-transform: uppercase; margin-bottom: 24px; }
+    .eyebrow-line { width: 36px; height: 2px; background: var(--green); margin: 6px auto 0; border-radius: 2px; }
+    .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+
+    /* ── AI PANEL ── */
+    .iv-panel { display: none; align-items: center; gap: 14px; padding: 14px 20px; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; }
+    .iv-icon-wrap { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
+    .iv-icon { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--green); background: var(--gpale); display: flex; align-items: center; justify-content: center; font-size: 22px; transition: all .3s; }
+    .iv-icon.speaking { background: var(--green); border-color: var(--green2); animation: pulse 1.2s infinite; }
+    .iv-bars { display: flex; gap: 3px; align-items: flex-end; height: 20px; }
+    .iv-bars span { width: 4px; background: var(--green); border-radius: 2px; height: 6px; transition: height .15s; }
+    .iv-bars.on span:nth-child(1) { animation: bar 0.8s ease-in-out infinite; }
+    .iv-bars.on span:nth-child(2) { animation: bar 0.8s ease-in-out infinite .15s; }
+    .iv-bars.on span:nth-child(3) { animation: bar 0.8s ease-in-out infinite .3s; }
+    .iv-bars.on span:nth-child(4) { animation: bar 0.8s ease-in-out infinite .45s; }
+    .iv-bars.on span:nth-child(5) { animation: bar 0.8s ease-in-out infinite .6s; }
+    .iv-info { flex: 1; }
+    .iv-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--ink3); text-transform: uppercase; margin-bottom: 6px; }
+    .mute-btn { padding: 8px 16px; border-radius: 8px; border: 1.5px solid var(--green); background: var(--gpale); color: var(--green); font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(133,178,52,.4)} 50%{box-shadow:0 0 0 8px rgba(133,178,52,0)} }
+    @keyframes bar { 0%,100%{height:6px} 50%{height:18px} }
+
+    /* ── PROGRESS ── */
+    .prog-track { height: 5px; background: var(--bg2); }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--green2)); border-radius: 0 2px 2px 0; transition: width .7s cubic-bezier(.4,0,.2,1); }
+    .prog-meta { display: flex; justify-content: space-between; padding: 8px 20px 4px; font-size: 13px; color: var(--ink3); font-weight: 500; }
+    .sec-strip { padding: 8px 20px 0; }
+    .sec-badge { display: inline-block; background: var(--gpale); color: var(--green2); font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; }
+
+    /* ── QUESTION AREA ── */
+    .q-area { padding: 24px 28px 8px; }
+    .q-text { font-family: 'Playfair Display', serif; font-size: clamp(22px, 3vw, 32px); font-weight: 400; line-height: 1.35; color: var(--ink); margin-bottom: 4px; }
+    .val-err { display: none; font-size: 14px; font-weight: 600; color: var(--red); margin: 8px 0; }
+    .val-err.show { display: block; }
+    .a-area { padding: 12px 28px 28px; }
+
+    /* ── INPUTS ── */
+    .inp { width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 17px; color: var(--ink); background: var(--bg); outline: none; transition: border-color .2s, box-shadow .2s; }
+    .inp:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(133,178,52,.12); background: var(--white); }
+    .inp.invalid { border-color: var(--red); }
+    .inp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .inp-group { display: flex; flex-direction: column; gap: 6px; }
+    .inp-label { font-size: 14px; font-weight: 600; color: var(--ink2); }
+    textarea.inp { min-height: 110px; resize: vertical; line-height: 1.6; }
+    textarea.inp.tall { min-height: 160px; }
+
+    /* ── BUTTONS ── */
+    .cont-btn { align-self: flex-start; padding: 14px 28px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 600; cursor: pointer; transition: all .18s; margin-top: 10px; }
+    .cont-btn:hover { background: var(--green2); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(133,178,52,.3); }
+    .back-btn { padding: 10px 20px; background: transparent; border: 1.5px solid #ccc; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 15px; color: var(--ink3); cursor: pointer; margin-top: 8px; display: block; width: 100%; text-align: center; transition: all .2s; }
+    .back-btn:hover { border-color: var(--ink3); color: var(--ink); }
+    .start-btn { display: block; width: 100%; padding: 16px 32px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 600; cursor: pointer; transition: all .2s; margin-top: 12px; }
+    .start-btn:hover { background: var(--green2); transform: translateY(-1px); }
+    .start-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+    /* ── YES/NO ── */
+    .yn-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    .yn-btn { padding: 16px; border-radius: var(--radius-sm); border: 2px solid #e0e0e0; background: var(--white); font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 600; cursor: pointer; transition: all .18s; }
+    .yn-btn.yes { color: var(--green); }
+    .yn-btn.yes:hover, .yn-btn.yes.sel { background: var(--gpale); border-color: var(--green); }
+    .yn-btn.no { color: var(--red); }
+    .yn-btn.no:hover, .yn-btn.no.sel { background: var(--rpale); border-color: var(--red); }
+    .yes-detail { display: none; margin-top: 12px; padding: 16px; background: var(--gpale); border-radius: var(--radius-sm); border: 1.5px solid var(--green); }
+    .yes-detail.show { display: block; }
+    .yes-detail-lbl { font-size: 14px; font-weight: 600; color: var(--green2); margin-bottom: 8px; }
+    .yes-cont-btn { padding: 10px 20px; background: var(--green); color: #fff; border: none; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+
+    /* ── CHOICE ── */
+    .choice-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+    .choice-btn { padding: 14px 18px; border-radius: var(--radius-sm); border: 2px solid #e0e0e0; background: var(--white); font-family: 'Outfit', sans-serif; font-size: 18px; color: var(--ink); cursor: pointer; text-align: left; transition: all .18s; }
+    .choice-btn:hover { border-color: var(--green); background: var(--gpale); color: var(--green); }
+
+    /* ── SECTION BRIDGE ── */
+    .section-bridge { text-align: center; padding: 32px 28px; }
+    .section-bridge h3 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 400; color: var(--navy); margin-bottom: 8px; }
+    .section-bridge p { font-size: 16px; color: var(--ink2); margin-bottom: 20px; }
+
+    /* ── MEDICATIONS ── */
+    .med-card { background: var(--bg); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; border: 1.5px solid #e0e0e0; position: relative; }
+    .med-card-title { font-size: 15px; font-weight: 700; color: var(--green2); margin-bottom: 12px; }
+    .med-del { position: absolute; top: 12px; right: 12px; background: none; border: none; color: var(--red); font-size: 18px; cursor: pointer; padding: 4px; }
+    .add-med-btn { width: 100%; padding: 12px; border: 2px dashed var(--green); background: var(--gpale); color: var(--green2); border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
+    .dose-detail { display: none; }
+
+    /* ── INTRO ── */
+    .intro { padding: 36px 28px; }
+    .intro h2 { font-family: 'Playfair Display', serif; font-size: clamp(28px, 4vw, 40px); font-weight: 400; margin-bottom: 16px; color: var(--ink); }
+    .intro .sub { font-size: 17px; line-height: 1.8; color: var(--ink2); margin-bottom: 24px; }
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .info-card { background: var(--bg); border-radius: var(--radius-sm); padding: 14px 12px; text-align: center; }
+    .ic-icon { font-size: 22px; margin-bottom: 6px; }
+    .ic-lbl { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--ink3); margin-bottom: 4px; }
+    .ic-val { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .priv { background: var(--gpale); border-radius: var(--radius-sm); padding: 14px 16px; font-size: 14px; color: var(--ink2); line-height: 1.6; display: flex; gap: 10px; align-items: flex-start; margin-bottom: 20px; }
+
+    /* ── SUMMARY ── */
+    .sum-screen { display: none; padding: 0; }
+    .sum-screen.show { display: block; }
+    .sum-top { text-align: center; padding: 32px 28px 20px; }
+    .sum-top .chk { font-size: 48px; margin-bottom: 10px; }
+    .sum-top h2 { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 400; margin-bottom: 8px; }
+    .cli-banner { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--gpale); border-top: 1.5px solid var(--green); border-bottom: 1.5px solid var(--green); padding: 12px 28px; gap: 8px; overflow-x: auto; }
+    .cli-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--green2); }
+    .cli-val { font-size: 15px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+    .sum-sec { margin: 0 28px 16px; border: 1.5px solid #e8e8e8; border-radius: var(--radius-sm); overflow: hidden; }
+    .sum-sec-hdr { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg); border-bottom: 1.5px solid #e8e8e8; }
+    .sum-sec-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink2); }
+    .edit-btn { padding: 5px 14px; background: var(--gpale); color: var(--green2); border: 1.5px solid var(--green); border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .sum-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px 16px; border-bottom: 1px solid #f0f0f0; gap: 16px; }
+    .sum-row:last-child { border-bottom: none; }
+    .sum-q { font-size: 14px; color: var(--ink2); flex: 1; line-height: 1.5; }
+    .sum-a { font-size: 15px; font-weight: 600; color: var(--ink); text-align: right; white-space: pre-line; }
+    .sum-ts { text-align: center; padding: 12px 28px; font-size: 13px; color: var(--ink3); }
+    .act-row { display: flex; gap: 12px; justify-content: center; padding: 20px 28px 28px; flex-wrap: wrap; }
+    .act-btn { padding: 14px 28px; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 600; cursor: pointer; transition: all .18s; }
+    .act-btn.primary { background: var(--green); color: #fff; border: none; }
+    .act-btn.primary:hover { background: var(--green2); }
+    .act-btn.ghost { background: transparent; color: var(--ink2); border: 1.5px solid #ccc; }
+    .act-btn.ghost:hover { border-color: var(--ink2); }
+
+    /* ── EDIT SCREEN ── */
+    .edit-screen { display: none; padding: 28px; }
+    .edit-screen.show { display: block; }
+    .edit-back { background: none; border: none; color: var(--green); font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 20px; padding: 0; }
+    .edit-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 400; margin-bottom: 20px; }
+    .edit-field { margin-bottom: 20px; }
+    .save-edit-btn { padding: 14px 32px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 600; cursor: pointer; }
+
+    /* ── SUBMIT SCREEN ── */
+    .submit-screen { display: none; padding: 36px 28px; }
+    .submit-screen.show { display: block; }
+    .submit-screen h2 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 400; margin-bottom: 10px; }
+    .submit-opts { background: var(--bg); border-radius: var(--radius-sm); padding: 20px; margin: 16px 0; }
+    .submit-opts-title { font-size: 15px; font-weight: 600; color: var(--ink2); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* ── TY SCREEN ── */
+    .ty-screen { display: none; text-align: center; padding: 48px 28px; }
+    .ty-screen.show { display: block; }
+
+    /* ── WELCOME SCREEN ── */
+    .welcome-screen { padding: 48px 28px; text-align: center; }
+    .welcome-screen h2 { font-family: 'Playfair Display', serif; font-size: clamp(22px, 4vw, 32px); font-weight: 400; margin-bottom: 14px; color: var(--ink); }
+
+    @media(max-width:600px) {
+      .inp-grid { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: repeat(2, 1fr); }
+      .cli-banner { grid-template-columns: repeat(2, 1fr); }
+      .yn-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGO -->
+  <div class="logo-bar">
+    <img src="data:image/png;base64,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" alt="LTC Specialists">
+  </div>
+  <div class="eyebrow">Short-Term Care Insurance<div class="eyebrow-line"></div></div>
+
+  <!-- AI PANEL -->
+  <div class="iv-panel" id="ivPanel">
+    <div class="iv-icon-wrap">
+      <div class="iv-icon" id="ivIcon">&#127908;</div>
+    </div>
+    <div>
+      <div class="iv-label">AI Interviewer</div>
+      <div class="iv-bars" id="ivBars">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div style="margin-left:auto">
+      <button class="mute-btn" id="muteBtn" onclick="toggleMute()">Mute Voice</button>
+    </div>
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="card" id="mainCard">
+
+    <!-- WELCOME SCREEN -->
+    <div class="welcome-screen" id="welcomeScreen">
+      <h2>Welcome to the Short-Term Care Pre-Screening Medical Questionnaire</h2>
+      <p style="font-size:17px;color:var(--ink2);margin-bottom:28px">Please enter your name to get started.</p>
+      <div style="max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+        <input type="text" class="inp" id="introFirstName" placeholder="First name"
+          style="font-size:19px;padding:16px;text-align:center"
+          onkeydown="if(event.key==='Enter')document.getElementById('introLastName').focus()"
+          oninput="document.getElementById('nameErr').style.display='none'">
+        <input type="text" class="inp" id="introLastName" placeholder="Last name"
+          style="font-size:19px;padding:16px;text-align:center"
+          onkeydown="if(event.key==='Enter')clickNext()"
+          oninput="document.getElementById('nameErr').style.display='none'">
+        <div id="nameErr" style="display:none;color:var(--red);font-size:14px;font-weight:600;text-align:center">Please enter your first and last name.</div>
+        <button class="start-btn" onclick="clickNext()">Next</button>
+      </div>
+    </div>
+
+    <!-- INTRO SCREEN -->
+    <div class="intro" id="introScreen" style="display:none">
+      <h2>Hello, <span id="greetName"></span>!</h2>
+      <p class="sub">This is a confidential medical history pre-screening interview &mdash; <strong>not an insurance application</strong>. We need to learn about your health history so we can determine your insurability, and identify the best short or long-term care coverage options for you. Please answer every question as accurately and completely as possible. Please think specifically about what is likely in your medical records, and answer based on that.</p>
+      <div class="info-grid">
+        <div class="info-card"><div class="ic-icon">&#9201;</div><div class="ic-lbl">Duration</div><div class="ic-val">10&ndash;15 min</div></div>
+        <div class="info-card"><div class="ic-icon">&#128203;</div><div class="ic-lbl">Sections</div><div class="ic-val">10 topics</div></div>
+        <div class="info-card"><div class="ic-icon">&#9999;</div><div class="ic-lbl">Editable</div><div class="ic-val">Review before submit</div></div>
+        <div class="info-card"><div class="ic-icon">&#128274;</div><div class="ic-lbl">Privacy</div><div class="ic-val">Confidential</div></div>
+      </div>
+      <div class="priv">
+        <span style="font-size:18px;flex-shrink:0">&#128274;</span>
+        <span>Your responses are confidential and used solely to evaluate your coverage options. By proceeding you consent to your completed questionnaire being sent securely to your agent.</span>
+      </div>
+      <button class="start-btn" onclick="startInterview()">Begin Pre-Screening</button>
+    </div>
+
+    <!-- INTERVIEW SCREEN -->
+    <div id="ivScreen" style="display:none">
+      <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div class="prog-meta"><span id="progLbl">Step 1</span><span id="progPct">0% Complete</span></div>
+      <div class="sec-strip"><div class="sec-badge" id="secBadge">Personal Information</div></div>
+      <div class="q-area">
+        <div class="q-text" id="qText"></div>
+        <div class="val-err" id="valErr">Please provide an answer before continuing.</div>
+      </div>
+      <div class="a-area" id="aArea"></div>
+    </div>
+
+    <!-- SUMMARY SCREEN -->
+    <div class="sum-screen" id="sumScreen">
+      <div class="sum-top">
+        <div class="chk">&#128203;</div>
+        <h2>Please Review Your Responses</h2>
+        <p style="font-size:16px;color:var(--ink2)">Click <strong>Edit</strong> on any section to make changes.<br>When correct, scroll down and click <strong>Proceed to Submit</strong>.</p>
+      </div>
+      <div class="cli-banner" id="cliBanner"></div>
+      <div id="sumSections"></div>
+      <div class="sum-ts" id="sumTs"></div>
+      <div class="act-row">
+        <button class="act-btn primary" onclick="goToSubmit()">Proceed to Submit</button>
+        <button class="act-btn ghost" onclick="editResponses()">Edit Responses</button>
+      </div>
+    </div>
+
+    <!-- EDIT SCREEN -->
+    <div class="edit-screen" id="editScreen">
+      <button class="edit-back" onclick="backToSummary()">&#8592; Back to Summary</button>
+      <div class="edit-title" id="editTitle">Edit Section</div>
+      <div id="editFields"></div>
+      <button class="save-edit-btn" onclick="saveEdit()">Save Changes</button>
+    </div>
+
+    <!-- SUBMIT SCREEN -->
+    <div class="submit-screen" id="submitScreen">
+      <h2>Submit Your Pre-Screening</h2>
+      <p style="color:var(--ink2);margin-bottom:16px">Your responses are ready to be sent to your agent.</p>
+      <div class="submit-opts">
+        <div class="submit-opts-title">Would you like a password-protected PDF copy of your responses?</div>
+        <div class="yn-wrap" style="margin-bottom:14px">
+          <button class="yn-btn yes" id="pdfYesBtn" onclick="handlePdfChoice(true)">Yes, create my PDF</button>
+          <button class="yn-btn no" id="pdfNoBtn" onclick="handlePdfChoice(false)">No thanks</button>
+        </div>
+        <div id="pdfOptsWrap" style="display:none">
+          <div class="inp-group" style="margin-bottom:12px">
+            <label class="inp-label">Your Email <span style="font-weight:400;color:var(--ink3)">(confirmation receipt)</span></label>
+            <input type="email" class="inp" id="clientEmail" placeholder="your@email.com">
+          </div>
+          <div class="inp-group" style="margin-bottom:8px">
+            <label class="inp-label">Create a 4-digit PIN <span style="font-weight:400;color:var(--ink3)">(you will need this to open the PDF)</span></label>
+            <input type="text" class="inp" id="clientPin" placeholder="e.g. 1234"
+              inputmode="numeric" maxlength="4"
+              style="font-size:22px;letter-spacing:8px;text-align:center;max-width:160px"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,4)">
+          </div>
+          <p style="font-size:13px;color:var(--ink3)">&#128274; <strong>Write down your PIN</strong> &mdash; your PDF will be locked and will require this PIN to open.</p>
+        </div>
+        <div id="noEmailWrap" style="display:none">
+          <div class="inp-group">
+            <label class="inp-label">Your Email <span style="font-weight:400;color:var(--ink3)">(optional &mdash; confirmation only)</span></label>
+            <input type="email" class="inp" id="clientEmailNopdf" placeholder="your@email.com">
+          </div>
+        </div>
+      </div>
+      <div id="submitErr" style="display:none;color:var(--red);font-size:14px;font-weight:600;margin-bottom:10px"></div>
+      <button class="start-btn" id="submitBtn" onclick="submitInterview()">Submit to Agent</button>
+      <button class="back-btn" onclick="backFromSubmit()">&#8592; Back to Summary</button>
+    </div>
+
+    <!-- THANK YOU SCREEN -->
+    <div class="ty-screen" id="tyScreen">
+      <div style="font-size:72px;margin-bottom:16px">&#x2705;</div>
+      <h2 style="font-family:'Playfair Display',serif;font-size:36px;font-weight:400;color:var(--green);margin-bottom:12px">Questionnaire Submitted!</h2>
+      <p style="font-size:17px;color:var(--ink2);max-width:480px;margin:0 auto 20px;line-height:1.7">Your pre-screening responses have been <strong>successfully submitted</strong> to your agent.</p>
+      <div id="tyEmailConfirm" style="display:none;background:var(--gpale);border:1.5px solid var(--green);border-radius:12px;padding:14px 20px;max-width:460px;margin:0 auto 20px;font-size:15px;color:var(--green2)">
+        A confirmation has been sent to <strong id="tyEmailAddr"></strong>
+      </div>
+      <div id="tyPdfWrap" style="display:none;max-width:460px;margin:0 auto 24px">
+        <div style="background:var(--gpale);border:1.5px solid var(--green);border-radius:12px;padding:20px">
+          <p style="font-size:16px;font-weight:600;color:var(--green2);margin-bottom:10px">&#128274; Your PDF is password protected with your PIN</p>
+          <p style="font-size:14px;color:var(--ink2);margin-bottom:14px">Use your <strong>4-digit PIN</strong> when prompted to open the file.</p>
+          <button onclick="downloadPdf()" class="start-btn" style="max-width:280px;margin:0 auto;font-size:16px">&#11015; Download My PDF</button>
+        </div>
+      </div>
+      <div style="background:var(--bg);border-radius:12px;padding:20px;max-width:460px;margin:0 auto;text-align:left;font-size:16px;color:var(--ink2);line-height:1.8">
+        <strong style="display:block;margin-bottom:6px;color:var(--ink)">What happens next?</strong>
+        Your agent will review your responses and get back to you shortly with options and recommendations.
+      </div>
+      <p style="margin-top:24px;font-size:14px;color:var(--ink3)">You may now close this page.</p>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /wrap -->
+
+<script charset="utf-8"></script>
+  
+</head>
+<body>
+
+<script charset="utf-8">
+// ================================================================
+// LTC SPECIALISTS - SHORT-TERM CARE PRE-SCREENING
+// =============
+// ================================================================
+// LTC SPECIALISTS - SHORT-TERM CARE PRE-SCREENING
+// ================================================================
+
+emailjs.init('YnLIAi0X7M9pYr2-Y');
+
+//  SECTIONS 
+var SECTIONS = [
+  {id:'personal',  label:'Personal Information'},
+  {id:'tobacco',   label:'Tobacco Use'},
+  {id:'meds',      label:'Current Medications'},
+  {id:'current',   label:'Current Health Status'},
+  {id:'hist36',    label:'Medical History - Past 36 Months'},
+  {id:'hist24',    label:'Medical History - Past 24 Months'},
+  {id:'diabetes',  label:'Diabetes History'},
+  {id:'hist12',    label:'Recent Medical Activity - Past 12 Months'},
+  {id:'other_med', label:'Other Health Conditions'},
+];
+
+//  QUESTIONS 
+var Q = [
+  // Personal Information
+  {id:'p_name',      sec:'personal', type:'name',   text:'What is your name?',                                                   speak:'What is your name?',                                                                               next:function(){ return 'p_gender'; }},
+  {id:'p_gender',    sec:'personal', type:'choice',  text:'What was your biological sex assigned at birth?',                      speak:'What was your biological sex assigned at birth?',                                                   opts:['Male','Female'],                                                                             next:function(){ return 'p_dob'; }},
+  {id:'p_dob',       sec:'personal', type:'text',    text:'What is your date of birth?',                                          speak:'What is your date of birth?',                                                                       ph:'MM/DD/YYYY', req:true, dob:true,                                                                next:function(){ return 'p_state'; }},
+  {id:'p_state',     sec:'personal', type:'text',    text:'What state do you currently reside in?',                               speak:'What state do you currently reside in?',                                                            ph:'e.g., Maryland', req:true,                                                                     next:function(){ return 'p_height'; }},
+  {id:'p_height',    sec:'personal', type:'height',  text:'What is your height?',                                                 speak:'What is your height?',                                                                              req:true,                                                                                           next:function(){ return 'p_weight'; }},
+  {id:'p_weight',    sec:'personal', type:'text',    text:'What is your current weight?',                                         speak:'What is your current weight?',                                                                      ph:'e.g., 175 pounds', req:true,                                                                   next:function(){ return 'p_wtchange'; }},
+  {id:'p_wtchange',  sec:'personal', type:'yn',      text:'Have you gained or lost more than 20 pounds in the last 12 months?',   speak:'Have you gained or lost more than 20 pounds in the last 12 months?',                                noDetail:true,                                                                                      next:function(a){ return a==='Yes' ? 'p_wtreason' : 'tobacco_use'; }},
+  {id:'p_wtreason',  sec:'personal', type:'textarea',text:'Please describe the reason for the weight change.',                    speak:'Please describe the reason for the weight change.',                                                 ph:'', req:true,                                                                                    next:function(){ return 'tobacco_use'; }},
+
+  // Tobacco
+  {id:'tobacco_use',    sec:'tobacco', type:'yn',   text:'Have you used any tobacco products in the past 12 months?',             speak:'Have you used any tobacco products in the past 12 months?',                                        noDetail:true,                                                                                      next:function(a){ return a==='Yes' ? 'tobacco_detail' : 'meds_yn'; }},
+  {id:'tobacco_detail', sec:'tobacco', type:'text', text:'What type of tobacco or nicotine product do you use and how much per day?', speak:'What type of tobacco or nicotine product do you use, and approximately how much per day?',   ph:'e.g., Cigarettes - 1 pack per day', req:true,                                                  next:function(){ return 'meds_yn'; }},
+
+  // Medications
+  {id:'meds_yn',   sec:'meds', type:'yn',          text:'Are you currently taking any prescription medications?',                 speak:'Are you currently taking any prescription medications?',                                            noDetail:true,                                                                                      next:function(a){ return a==='Yes' ? 'meds_list' : 'bridge_current'; }},
+  {id:'meds_list', sec:'meds', type:'medications', text:'Please list all prescription medications you currently take.',           speak:'Please provide the details for each medication. Add as many as needed, then click finished when done.', next:function(){ return 'bridge_current'; }},
+
+  // Section bridge - Current Health
+  {id:'bridge_current', sec:'current', type:'section', text:'Current Health Status', speak:'Now some questions about your current health status.', next:function(){ return 'current_confined'; }},
+
+  // Current Health Status
+  {id:'current_confined',  sec:'current', type:'yn', text:'Are you currently confined to a hospital or nursing facility?',        speak:'Are you currently confined to a hospital or nursing facility?',                                     next:function(){ return 'current_bedridden'; }},
+  {id:'current_bedridden', sec:'current', type:'yn', text:'Are you currently bedridden or receiving any type of home health care?', speak:'Are you currently bedridden or receiving any type of home health care?',                       next:function(){ return 'current_device'; }},
+  {id:'current_device',    sec:'current', type:'yn', text:'Are you currently dependent on a walker, cane, wheelchair, or motorized mobility device?', speak:'Are you currently dependent on a walker, cane, wheelchair, or motorized mobility device?', next:function(){ return 'current_adl'; }},
+  {id:'current_adl',       sec:'current', type:'yn', text:'Do you currently require assistance with everyday activities such as walking, eating, dressing, shopping, housekeeping, toileting, or bathing?', speak:'Do you currently require assistance with everyday activities such as walking, eating, dressing, shopping, housekeeping, toileting, or bathing?', next:function(){ return 'bridge_medical36'; }},
+
+  // Section bridge - 36 months
+  {id:'bridge_medical36', sec:'hist36', type:'section', text:'Medical History - Past 36 Months', speak:'Now some questions about your medical history over the past 36 months.', next:function(){ return 'h36_heart'; }},
+
+  // Medical History - Past 36 Months
+  {id:'h36_heart',  sec:'hist36', type:'yn', text:'Within the past 36 months, have you been diagnosed, treated, or had surgery for congestive heart failure, kidney disease, cirrhosis, Paget\'s disease, lupus, or any connective tissue disorder?', speak:'Within the past 36 months, have you been diagnosed, treated, or had surgery for congestive heart failure, kidney disease, cirrhosis, Pagets disease, lupus, or any connective tissue disorder?', next:function(){ return 'h36_cancer'; }},
+  {id:'h36_cancer', sec:'hist36', type:'yn', text:'Within the past 36 months, have you been diagnosed or treated for internal cancer - including breast or prostate cancer - leukemia, lymphoma, or melanoma?', speak:'Within the past 36 months, have you been diagnosed or treated for internal cancer, including breast or prostate cancer, leukemia, lymphoma, or melanoma?', next:function(){ return 'h36_neuro'; }},
+  {id:'h36_neuro',  sec:'hist36', type:'yn', text:'Within the past 36 months, have you been diagnosed or treated for Alzheimer\'s disease, dementia, Parkinson\'s disease, cerebral palsy, multiple sclerosis, or any other neurological or neuromuscular disorder?', speak:'Within the past 36 months, have you been diagnosed or treated for Alzheimers disease, dementia, Parkinsons disease, cerebral palsy, multiple sclerosis, or any other neurological or neuromuscular disorder?', next:function(){ return 'h36_hiv'; }},
+  {id:'h36_hiv',    sec:'hist36', type:'yn', text:'Within the past 36 months, have you been diagnosed or treated for AIDS, AIDS-related complex, or tested positive for HIV?', speak:'Within the past 36 months, have you been diagnosed or treated for AIDS, AIDS-related complex, or tested positive for HIV?', next:function(){ return 'bridge_hist24'; }},
+
+  // Section bridge - 24 months
+  {id:'bridge_hist24', sec:'hist24', type:'section', text:'Medical History - Past 24 Months', speak:'Now some questions about your medical history over the past 24 months.', next:function(){ return 'h24_oxygen'; }},
+
+  // Medical History - Past 24 Months
+  {id:'h24_oxygen',     sec:'hist24', type:'yn', text:'Within the past 24 months, have you been prescribed the use of oxygen by a medical professional?', speak:'Within the past 24 months, have you been prescribed the use of oxygen by a medical professional?', next:function(){ return 'h24_amputation'; }},
+  {id:'h24_amputation', sec:'hist24', type:'yn', text:'Within the past 24 months, have you had any type of amputation caused by disease?', speak:'Within the past 24 months, have you had any type of amputation caused by disease?', next:function(){ return 'h24_stroke'; }},
+  {id:'h24_stroke',     sec:'hist24', type:'yn', text:'Within the past 24 months, have you been treated for a TIA (mini-stroke), CVA, or stroke?', speak:'Within the past 24 months, have you been treated for a TIA, sometimes called a mini-stroke, or a stroke?', next:function(){ return 'h24_hosp'; }},
+  {id:'h24_hosp',       sec:'hist24', type:'yn', text:'Within the past 24 months, have you been hospitalized three or more times for any reason?', speak:'Within the past 24 months, have you been hospitalized three or more times for any reason?', next:function(){ return 'h24_lung'; }},
+  {id:'h24_lung',       sec:'hist24', type:'yn', text:'Within the past 24 months, have you had any lung or respiratory disorder requiring a nebulizer, oxygen, or 3 or more medications?', speak:'Within the past 24 months, have you had any lung or respiratory disorder requiring the use of a nebulizer, oxygen, or three or more medications?', next:function(){ return 'h24_mental'; }},
+  {id:'h24_mental',     sec:'hist24', type:'yn', text:'Within the past 24 months, have you been diagnosed or treated for any mental or nervous disorder - excluding anxiety or mild depression?', speak:'Within the past 24 months, have you been diagnosed or treated for any mental or nervous disorder, excluding anxiety or mild depression?', next:function(){ return 'bridge_diabetes'; }},
+
+  // Section bridge - Diabetes
+  {id:'bridge_diabetes', sec:'diabetes', type:'section', text:'Diabetes History', speak:'The next section will be about diabetes.', next:function(){ return 'diab_ever'; }},
+
+  // Diabetes
+  {id:'diab_ever',        sec:'diabetes', type:'yn',     text:'Would your medical record show that you have ever been diagnosed with Diabetes or Pre-Diabetes?', speak:'Would your medical record show that you have ever been diagnosed with Diabetes or Pre-Diabetes?', noDetail:true, next:function(a){ return a==='Yes' ? 'diab_type_choice' : 'bridge_hist12'; }},
+  {id:'diab_type_choice', sec:'diabetes', type:'choice', text:'Please select which applies to you.',                            speak:'Please select which applies to you.',                                                                opts:['Diabetes','Pre-Diabetes'],                                                                   next:function(a){ return a==='Diabetes' ? 'diab_type' : 'diab_diagnosed'; }},
+  {id:'diab_type',        sec:'diabetes', type:'choice', text:'Which type of Diabetes have you been diagnosed with?',           speak:'Which type of Diabetes have you been diagnosed with?',                                              opts:['Type 1','Type 2'],                                                                           next:function(){ return 'diab_diagnosed'; }},
+  {id:'diab_diagnosed',   sec:'diabetes', type:'text',   text:'When were you first diagnosed?',                                 speak:'When were you first diagnosed?',                                                                    ph:'e.g., January 2010', req:true,                                                                 next:function(){ return 'diab_insulin_yn'; }},
+  {id:'diab_insulin_yn',  sec:'diabetes', type:'yn',     text:'Do you take Insulin for your diabetes?',                         speak:'Do you take Insulin for your diabetes?',                                                            noDetail:true,                                                                                      next:function(a){ return a==='Yes' ? 'diab_insulin' : 'bridge_hist12'; }},
+  {id:'diab_insulin',     sec:'diabetes', type:'yn',     text:'Within the past 7 years, have you had diabetes requiring 50 or more units of insulin per day?', speak:'Within the past 7 years, have you had diabetes requiring 50 or more units of insulin per day?', next:function(){ return 'diab_comp'; }},
+  {id:'diab_comp',        sec:'diabetes', type:'yn',     text:'Within the past 7 years, have you had diabetes with complications such as neuropathy, heart or artery blockage, or retinopathy?', speak:'Within the past 7 years, have you had diabetes with any complications, including neuropathy, heart or artery blockage, or retinopathy?', next:function(){ return 'diab_heart'; }},
+  {id:'diab_heart',       sec:'diabetes', type:'yn',     text:'Do you have insulin-dependent diabetes in conjunction with a heart disorder - other than high blood pressure?', speak:'Do you have insulin-dependent diabetes in conjunction with a heart disorder, other than high blood pressure?', next:function(){ return 'bridge_hist12'; }},
+
+  // Section bridge - 12 months
+  {id:'bridge_hist12', sec:'hist12', type:'section', text:'Recent Medical Activity - Past 12 Months', speak:'Now a few final questions. The following questions refer only to the past 12 months.', next:function(){ return 'h12_testing'; }},
+
+  // Recent Medical Activity - Past 12 Months
+  {id:'h12_testing',   sec:'hist12', type:'yn', text:'Within the past 12 months, have you been advised to have treatment, further evaluation, diagnostic testing, or do you have test results pending?', speak:'Within the past 12 months, have you been advised to have treatment, further evaluation, or diagnostic testing, or do you have any test results currently pending?', next:function(){ return 'h12_seizure'; }},
+  {id:'h12_seizure',   sec:'hist12', type:'yn', text:'Within the past 12 months, have you been diagnosed or treated for any type of seizure?', speak:'Within the past 12 months, have you been diagnosed or treated for any type of seizure?', next:function(){ return 'h12_surgery'; }},
+  {id:'h12_surgery',   sec:'hist12', type:'yn', text:'Within the past 12 months, have you been advised that surgery may be required within the next year - including joint replacement?', speak:'Within the past 12 months, have you been advised that surgery may be required within the next year for any existing health condition, including joint replacement?', next:function(){ return 'h12_substance'; }},
+  {id:'h12_substance', sec:'hist12', type:'yn', text:'Within the past 12 months, have you been advised to have treatment or counseling for alcohol or drug abuse?', speak:'Within the past 12 months, have you been advised to have treatment or counseling for alcohol or drug abuse?', noDetail:true, next:function(){ return 'other_conditions'; }},
+
+  // Other Health Conditions
+  {id:'other_conditions', sec:'other_med', type:'yn', text:'Do you have any other medical conditions or health concerns we have not yet asked about?', speak:'Do you have any other medical conditions or health concerns we have not yet asked about?', next:function(){ return null; }},
+];
+
+//  QMAP 
+var QMap = {};
+Q.forEach(function(q){ QMap[q.id] = q; });
+
+//  STATE 
+var S = {
+  introFirstName: '',
+  introLastName: '',
+  answers: {},
+  yesDetails: {},
+  medications: [],
+  answered: []
+};
+var voiceOn = true;
+var _currentAudio = null;
+var _speakGen = 0;
+var _wantsPdf = false;
+var _pdfBytes = null;
+var _currentEditSec = null;
+var _origPin = '';
+
+//  VOICE 
+function stopSpeaking(){
+  if(_currentAudio){ _currentAudio.pause(); _currentAudio.src=''; _currentAudio=null; }
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  _speakGen++;
+  setSpk(false);
+}
+
+function speakBrowser(text, cb){
+  if(!window.speechSynthesis){ if(cb)cb(); return; }
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  u.rate=0.92; u.pitch=1.05; u.volume=1.0;
+  var voices = window.speechSynthesis.getVoices();
+  var pref = ['Samantha','Karen','Zira','Susan','Aria','Jenny','Salli','Joanna'];
+  var picked = null;
+  for(var i=0;i<pref.length;i++){
+    picked = voices.find(function(v){ return v.name.indexOf(pref[i])>=0; });
+    if(picked) break;
+  }
+  if(!picked) picked = voices.find(function(v){ return v.lang==='en-US'; });
+  if(picked) u.voice = picked;
+  u.onend = function(){ setSpk(false); if(cb)cb(); };
+  u.onerror = function(){ setSpk(false); if(cb)cb(); };
+  setSpk(true);
+  window.speechSynthesis.speak(u);
+}
+
+function speak(text, cb){
+  if(!voiceOn){ if(cb)cb(); return; }
+  stopSpeaking();
+  setSpk(true);
+  var myGen = _speakGen;
+  fetch('https://api.elevenlabs.io/v1/text-to-speech/ceCu3foeCbOAmglkoyf3', {
+    method:'POST',
+    headers:{
+      'xi-api-key':'sk_bd229f9a0cc9b0a343c9dbff3e021e31f222319ad7041ab5',
+      'Content-Type':'application/json',
+      'Accept':'audio/mpeg'
+    },
+    body:JSON.stringify({
+      text:text,
+      model_id:'eleven_flash_v2_5',
+      voice_settings:{stability:0.5,similarity_boost:0.85,style:0.0,use_speaker_boost:true}
+    })
+  })
+  .then(function(r){
+    if(!r.ok){ setSpk(false); speakBrowser(text,cb); return Promise.resolve(); }
+    return r.blob();
+  })
+  .then(function(blob){
+    if(!blob||blob.size<100){ setSpk(false); speakBrowser(text,cb); return; }
+    var url = URL.createObjectURL(blob);
+    if(myGen !== _speakGen){ URL.revokeObjectURL(url); setSpk(false); return; }
+    var a = new Audio(url);
+    _currentAudio = a;
+    a.onended = function(){ _currentAudio=null; setSpk(false); URL.revokeObjectURL(url); if(cb)cb(); };
+    a.onerror = function(){ _currentAudio=null; setSpk(false); URL.revokeObjectURL(url); if(cb)cb(); };
+    a.play().catch(function(){ _currentAudio=null; setSpk(false); speakBrowser(text,cb); });
+  })
+  .catch(function(){ setSpk(false); speakBrowser(text,cb); });
+}
+
+function setSpk(on){
+  var ic = document.getElementById('ivIcon');
+  var bars = document.getElementById('ivBars');
+  if(ic) ic.classList.toggle('speaking', on);
+  if(bars) bars.classList.toggle('on', on);
+}
+
+function toggleMute(){
+  voiceOn = !voiceOn;
+  var btn = document.getElementById('muteBtn');
+  if(btn) btn.textContent = voiceOn ? 'Mute Voice' : 'Unmute Voice';
+  if(!voiceOn) stopSpeaking();
+}
+
+//  WELCOME / INTRO FLOW 
+function clickNext(){
+  var fn = (document.getElementById('introFirstName').value||'').trim();
+  var ln = (document.getElementById('introLastName').value||'').trim();
+  if(!fn||!ln){
+    document.getElementById('nameErr').style.display='block';
+    if(!fn) document.getElementById('introFirstName').focus();
+    else document.getElementById('introLastName').focus();
+    return;
+  }
+  S.introFirstName = fn;
+  S.introLastName = ln;
+  document.getElementById('greetName').textContent = fn;
+
+  // Show IV panel, hide welcome, show intro
+  document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('ivPanel').style.display = 'flex';
+  document.getElementById('introScreen').style.display = 'block';
+
+  // Speak intro
+  speak('Hello '+fn+'! This is a confidential medical history pre-screening interview, not an insurance application. We need to learn about your health history so we can determine your insurability, and identify the best short or long-term care coverage options for you. Please answer every question as accurately and completely as possible, and think specifically about what is likely in your medical records. When you are ready, click Begin Pre-Screening to get started.');
+}
+
+function startInterview(){
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('ivScreen').style.display = 'block';
+  var fn = S.introFirstName;
+  speak("Wonderful"+(fn?', '+fn:'')+"! Let's get started.", function(){
+    showQ(Q[0].id);
+  });
+}
+
+//  INTERVIEW FLOW 
+function showQ(id){
+  if(!id||!QMap[id]){ endInterview(); return; }
+
+  // Auto-fill p_name from welcome screen
+  if(id==='p_name'){
+    var fullName = S.introFirstName + ' ' + S.introLastName;
+    S.answers['p_name'] = fullName;
+    if(S.answered.indexOf('p_name')<0) S.answered.push('p_name');
+    showQ(QMap['p_name'].next());
+    return;
+  }
+
+  var q = QMap[id];
+  S.currentId = id;
+  updateProg();
+
+  var ve = document.getElementById('valErr');
+  if(ve) ve.classList.remove('show');
+
+  var el = document.getElementById('qText');
+  if(el){
+    el.classList.add('fade');
+    setTimeout(function(){
+      var sec = SECTIONS.find(function(s){ return s.id===q.sec; });
+      var badge = document.getElementById('secBadge');
+      if(badge) badge.textContent = sec ? sec.label : q.sec;
+      el.textContent = q.text;
+      el.classList.remove('fade');
+      renderAnswer(q);
+      speak(q.speak||q.text);
+    }, 200);
+  }
+}
+
+function proceedAns(id, val){
+  stopSpeaking();
+  S.answers[id] = val;
+  if(S.answered.indexOf(id)<0) S.answered.push(id);
+  var q = QMap[id];
+  var nextId = q.next(val);
+  if(nextId && QMap[nextId]) showQ(nextId);
+  else endInterview();
+}
+
+function submitAns(id, val){ proceedAns(id, val); }
+
+function updateProg(){
+  var total = Q.length;
+  var done = S.answered.length;
+  var pct = Math.round(done/total*100);
+  var pf = document.getElementById('progFill'); if(pf) pf.style.width = pct+'%';
+  var pl = document.getElementById('progLbl'); if(pl) pl.textContent = 'Step '+(done+1)+' of '+total;
+  var pp = document.getElementById('progPct'); if(pp) pp.textContent = pct+'% Complete';
+}
+
+//  RENDER ANSWER 
+function renderAnswer(q){
+  var area = document.getElementById('aArea');
+  if(!area) return;
+  area.innerHTML = '';
+
+  if(q.type==='section'){
+    var div = mk('div','section-bridge');
+    var h = mk('h3',''); h.textContent = q.text; div.appendChild(h);
+    var p = mk('p',''); p.style.color='var(--ink2)'; p.textContent='Click Continue when ready.'; div.appendChild(p);
+    var btn = contBtn(); btn.onclick=function(){ proceedAns(q.id,'ok'); }; div.appendChild(btn);
+    div.appendChild(backBtn());
+    area.appendChild(div);
+  }
+  else if(q.type==='yn'){
+    var g = mk('div','yn-wrap');
+    ['Yes','No'].forEach(function(v){
+      var b = mk('button','yn-btn '+v.toLowerCase());
+      b.textContent = (v==='Yes'?'v  Yes':'x  No');
+      b.onclick = function(){ handleYN(q.id, v, g, detailBox, q.noDetail); };
+      g.appendChild(b);
+    });
+    area.appendChild(g);
+    area.appendChild(backBtn());
+    var detailBox = mk('div','yes-detail');
+    var dlbl = mk('div','yes-detail-lbl'); dlbl.textContent='Please provide more information:'; detailBox.appendChild(dlbl);
+    var dta = document.createElement('textarea');
+    dta.id='yesDetail_'+q.id;
+    dta.style.cssText='width:100%;min-height:100px;padding:12px 14px;border-radius:8px;border:2px solid #cce0e0;background:var(--gpale);font-family:Outfit,sans-serif;font-size:16px;outline:none;resize:vertical;line-height:1.6;display:block;margin-top:6px';
+    detailBox.appendChild(dta);
+    var dBtn = mk('button','yes-cont-btn');
+    dBtn.textContent='Continue';
+    dBtn.onclick=function(){
+      var d=(dta.value||'').trim();
+      if(!d){ dta.style.borderColor='var(--red)'; speak('Additional information is required before you can advance to the next question.'); dta.focus(); return; }
+      S.yesDetails[q.id]=d; proceedAns(q.id,'Yes');
+    };
+    detailBox.appendChild(dBtn);
+    area.appendChild(detailBox);
+  }
+  else if(q.type==='choice'){
+    var cw = mk('div','choice-wrap');
+    q.opts.forEach(function(opt){
+      var b = mk('button','choice-btn');
+      b.textContent = opt;
+      b.onclick = function(){ submitAns(q.id, opt); };
+      cw.appendChild(b);
+    });
+    area.appendChild(cw);
+    area.appendChild(backBtn());
+  }
+  else if(q.type==='height'){
+    var hrow = mk('div',''); hrow.style.cssText='display:flex;gap:16px;align-items:flex-end;max-width:320px';
+    var hg1=mk('div','inp-group'); var hl1=mk('label','inp-label'); hl1.textContent='Feet';
+    var hft=document.createElement('select'); hft.id='heightFt'; hft.className='inp'; hft.style.cssText='width:130px;padding:13px 12px';
+    var fOpt=document.createElement('option'); fOpt.value=''; fOpt.textContent='-- Feet'; hft.appendChild(fOpt);
+    for(var fi=3;fi<=7;fi++){ var fo=document.createElement('option'); fo.value=fi; fo.textContent=fi+" ft"; hft.appendChild(fo); }
+    hg1.appendChild(hl1); hg1.appendChild(hft); hrow.appendChild(hg1);
+    var hg2=mk('div','inp-group'); var hl2=mk('label','inp-label'); hl2.textContent='Inches';
+    var hin=document.createElement('select'); hin.id='heightIn'; hin.className='inp'; hin.style.cssText='width:150px;padding:13px 12px';
+    for(var ii=0;ii<=11;ii++){ var io=document.createElement('option'); io.value=ii; io.textContent=ii+' in'; hin.appendChild(io); }
+    hg2.appendChild(hl2); hg2.appendChild(hin); hrow.appendChild(hg2);
+    area.appendChild(hrow);
+    var hBtn=contBtn();
+    hBtn.onclick=function(){
+      var ft=(document.getElementById('heightFt').value||'').trim();
+      if(!ft){ var ve=document.getElementById('valErr'); if(ve)ve.classList.add('show'); return; }
+      var ins=(document.getElementById('heightIn').value||'0').trim();
+      submitAns(q.id, ft+"' "+ins+'"');
+    };
+    area.appendChild(hBtn);
+    area.appendChild(backBtn());
+  }
+  else if(q.type==='name'){
+    var ng=mk('div','inp-grid');
+    var ng1=mk('div','inp-group'); var nl1=mk('label','inp-label'); nl1.textContent='First Name';
+    var nfirst=mkInp('text','First name'); nfirst.id='nameFirst';
+    ng1.appendChild(nl1); ng1.appendChild(nfirst); ng.appendChild(ng1);
+    var ng2=mk('div','inp-group'); var nl2=mk('label','inp-label'); nl2.textContent='Last Name';
+    var nlast=mkInp('text','Last name'); nlast.id='nameLast';
+    ng2.appendChild(nl2); ng2.appendChild(nlast); ng.appendChild(ng2);
+    area.appendChild(ng);
+    var nbtn=contBtn();
+    nbtn.onclick=function(){
+      var fn2=(document.getElementById('nameFirst').value||'').trim();
+      var ln2=(document.getElementById('nameLast').value||'').trim();
+      if(!fn2||!ln2){ var ve2=document.getElementById('valErr'); if(ve2)ve2.classList.add('show'); return; }
+      S.introFirstName=fn2; S.introLastName=ln2;
+      submitAns(q.id, fn2+' '+ln2);
+    };
+    area.appendChild(nbtn);
+    area.appendChild(backBtn());
+    setTimeout(function(){ nfirst.focus(); }, 300);
+  }
+  else if(q.type==='text'){
+    var inp=mkInp('text',q.ph||'');
+    inp.id='txtAns';
+    if(q.dob) inp.placeholder='MM/DD/YYYY';
+    if(q.dob){
+      inp.oninput=function(){
+        var v=inp.value.replace(/[^0-9]/g,'');
+        if(v.length===8) inp.value=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
+        if(inp.value.trim()){ inp.classList.remove('invalid'); var ve3=document.getElementById('valErr'); if(ve3)ve3.classList.remove('show'); }
+      };
+    } else {
+      inp.oninput=function(){ if(inp.value.trim()){ inp.classList.remove('invalid'); var ve4=document.getElementById('valErr'); if(ve4)ve4.classList.remove('show'); } };
+    }
+    inp.onkeydown=function(e){ if(e.key==='Enter'){ if(q.dob&&inp.value.trim()) inp.value=formatDOB(inp.value.trim()); trySub(q.id,inp); } };
+    area.appendChild(inp);
+    var tbtn=contBtn();
+    tbtn.onclick=function(){ if(q.dob&&inp.value.trim()) inp.value=formatDOB(inp.value.trim()); trySub(q.id,inp); };
+    area.appendChild(tbtn);
+    area.appendChild(backBtn());
+    setTimeout(function(){ inp.focus(); }, 300);
+  }
+  else if(q.type==='textarea'){
+    var ta=document.createElement('textarea');
+    ta.className='inp'+(q.tall?' tall':'');
+    ta.placeholder=q.ph||'';
+    ta.id='taAns';
+    ta.oninput=function(){ if(ta.value.trim()){ ta.classList.remove('invalid'); var ve5=document.getElementById('valErr'); if(ve5)ve5.classList.remove('show'); } };
+    area.appendChild(ta);
+    var ta_btn=contBtn();
+    ta_btn.onclick=function(){ trySub(q.id,ta); };
+    area.appendChild(ta_btn);
+    area.appendChild(backBtn());
+    setTimeout(function(){ ta.focus(); }, 300);
+  }
+  else if(q.type==='medications'){
+    renderMedsUI(area, q.id);
+  }
+}
+
+function handleYN(id, val, btnGroup, detailBox, noDetail){
+  var btns = btnGroup.querySelectorAll('.yn-btn');
+  btns.forEach(function(b){ b.classList.remove('sel'); });
+  var selBtn = btnGroup.querySelector('.yn-btn.'+val.toLowerCase());
+  if(selBtn) selBtn.classList.add('sel');
+
+  if(val==='Yes'&&noDetail){
+    submitAns(id,'Yes'); return;
+  } else if(val==='Yes'){
+    detailBox.classList.add('show');
+    speak('Please provide more information.');
+    setTimeout(function(){ var dta2=document.getElementById('yesDetail_'+id); if(dta2)dta2.focus(); }, 400);
+  } else {
+    detailBox.classList.remove('show');
+    submitAns(id,'No');
+  }
+}
+
+function trySub(id, el){
+  var v=(el.value||'').trim();
+  if(!v){
+    el.classList.add('invalid');
+    el.style.borderColor='var(--red)';
+    var ve6=document.getElementById('valErr'); if(ve6)ve6.classList.add('show');
+    speak('Additional information is required before you can advance to the next question.');
+    el.focus(); return;
+  }
+  submitAns(id, v);
+}
+
+//  MEDICATIONS 
+function renderMedsUI(area, qid){
+  var wrapper=mk('div',''); wrapper.id='medsWrapper';
+  area.appendChild(wrapper);
+
+  var addBtn=mk('button','add-med-btn');
+  addBtn.textContent='+ Add Another Medication';
+  addBtn.onclick=function(){
+    var li=S.medications.length-1;
+    var lc=document.getElementById('medCard_'+li);
+    if(lc){
+      var ni=lc.querySelectorAll('input[type=text]')[0];
+      if(ni&&!ni.value.trim()){ ni.style.borderColor='var(--red)'; ni.focus(); speak('Please complete the current medication before adding another.'); return; }
+      var dd2=lc.querySelector('.dose-detail');
+      if(dd2&&dd2.style.display!=='none'){
+        var di=dd2.querySelectorAll('input'); var ok=true;
+        di.forEach(function(i){ if(!i.value.trim())ok=false; });
+        if(!ok){ speak('Please complete the dosage change details before adding another medication.'); di[0].focus(); return; }
+      }
+    }
+    S.medications.push({}); rebuild();
+  };
+
+  var doneRow=mk('div','');
+  var doneLnk=mk('button','cont-btn'); doneLnk.style.cssText='width:100%;padding:15px;font-size:17px;font-weight:700;margin-top:10px;display:block';
+  doneLnk.textContent='I am finished adding medications';
+  doneLnk.onclick=function(){
+    var fc=document.getElementById('medCard_0');
+    if(fc){ var ni2=fc.querySelectorAll('input[type=text]')[0]; if(!ni2||!ni2.value.trim()){ ni2.style.borderColor='var(--red)'; ni2.focus(); speak('Please enter the medication information before continuing. If you are not taking any medications, please go back and select No.'); return; } }
+    var li2=S.medications.length-1; var lc2=document.getElementById('medCard_'+li2);
+    if(lc2){ var dd3=lc2.querySelector('.dose-detail'); if(dd3&&dd3.style.display!=='none'){ var di2=dd3.querySelectorAll('input'); var ok2=true; di2.forEach(function(i){ if(!i.value.trim())ok2=false; }); if(!ok2){ speak('Additional information is required before you can advance to the next question.'); di2[0].focus(); return; } } }
+    submitAns(qid,'__meds_done__');
+  };
+  doneRow.appendChild(doneLnk);
+  var mbk=backBtn(); mbk.style.marginTop='8px'; doneRow.appendChild(mbk);
+
+  function buildCard(idx){
+    var card=mk('div','med-card'); card.id='medCard_'+idx;
+    var title=mk('div','med-card-title'); title.textContent='Medication '+(idx+1); card.appendChild(title);
+    if(idx>0){ var del=mk('button','med-del'); del.innerHTML='x'; del.title='Remove'; del.onclick=function(){ S.medications.splice(idx,1); rebuild(); }; card.appendChild(del); }
+    var fields=[{key:'name',label:'Medication Name',ph:'e.g., Lisinopril'},{key:'dosage',label:'Dosage',ph:'e.g., 10mg once daily'},{key:'purpose',label:'Purpose / Condition Treated',ph:'e.g., High blood pressure'},{key:'startDate',label:'Approximate Start Date',ph:'e.g., January 2020'}];
+    var grid=mk('div','inp-grid');
+    fields.forEach(function(f){
+      var g2=mk('div','inp-group'); var lbl2=mk('label','inp-label'); lbl2.textContent=f.label;
+      var i2=mkInp('text',f.ph); i2.value=(S.medications[idx]&&S.medications[idx][f.key])||'';
+      i2.oninput=(function(key){ return function(){ ensureMed(idx); S.medications[idx][key]=i2.value; }; })(f.key);
+      g2.appendChild(lbl2); g2.appendChild(i2); grid.appendChild(g2);
+    });
+    card.appendChild(grid);
+    var dr=mk('div',''); dr.style.marginTop='14px';
+    var dl2=mk('div','inp-label'); dl2.textContent='Has the dosage changed in the past 12 months?'; dr.appendChild(dl2);
+    var dg=mk('div','yn-wrap'); dg.style.marginTop='8px';
+    ['Yes','No'].forEach(function(v){
+      var b2=mk('button','yn-btn '+v.toLowerCase()); b2.textContent=(v==='Yes'?'v  Yes':'x  No'); b2.style.padding='10px';
+      var cur=(S.medications[idx]&&S.medications[idx].doseChanged===v);
+      if(cur){ b2.classList.add('sel'); }
+      b2.onclick=function(){
+        ensureMed(idx); S.medications[idx].doseChanged=v;
+        var dd4=card.querySelector('.dose-detail'); if(dd4)dd4.style.display=v==='Yes'?'grid':'none';
+        dg.querySelectorAll('.yn-btn').forEach(function(x){ x.classList.remove('sel'); }); b2.classList.add('sel');
+      };
+      dg.appendChild(b2);
+    });
+    dr.appendChild(dg);
+    var dd5=mk('div','inp-grid dose-detail'); dd5.style.display=(S.medications[idx]&&S.medications[idx].doseChanged==='Yes')?'grid':'none'; dd5.style.marginTop='10px';
+    [{key:'fromDose',label:'Previous Dose',ph:'e.g., 5mg'},{key:'whyChanged',label:'Reason for Change',ph:'e.g., Not adequately controlled'}].forEach(function(f){
+      var g3=mk('div','inp-group'); var lbl3=mk('label','inp-label'); lbl3.textContent=f.label;
+      var i3=mkInp('text',f.ph); i3.value=(S.medications[idx]&&S.medications[idx][f.key])||'';
+      i3.oninput=(function(key){ return function(){ ensureMed(idx); S.medications[idx][key]=i3.value; }; })(f.key);
+      g3.appendChild(lbl3); g3.appendChild(i3); dd5.appendChild(g3);
+    });
+    dr.appendChild(dd5); card.appendChild(dr);
+    return card;
+  }
+
+  function rebuild(){
+    wrapper.innerHTML='';
+    if(S.medications.length===0) S.medications.push({});
+    S.medications.forEach(function(_,i){ wrapper.appendChild(buildCard(i)); });
+    wrapper.appendChild(addBtn);
+    wrapper.appendChild(doneRow);
+  }
+  if(S.medications.length===0) S.medications.push({});
+  rebuild();
+}
+
+function ensureMed(idx){
+  while(S.medications.length<=idx) S.medications.push({});
+  if(!S.medications[idx]) S.medications[idx]={};
+}
+
+//  FORMAT DOB 
+function formatDOB(raw){
+  var str=raw.trim();
+  if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(str)) return str;
+  var d=str.replace(/[^0-9]/g,'');
+  if(d.length===8) return d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);
+  return raw;
+}
+
+//  END INTERVIEW 
+function endInterview(){
+  stopSpeaking();
+  document.getElementById('ivScreen').style.display='none';
+  buildSummary();
+  var ss=document.getElementById('sumScreen');
+  if(ss){ ss.style.display=''; ss.classList.add('show'); }
+  speak('Thank you for completing your pre-screening. Please review your responses in each section below. Click Edit on any section to make changes. When everything looks correct, scroll to the bottom of the page and click Proceed to Submit.');
+}
+
+//  SUMMARY 
+function buildSummary(){
+  var cb=document.getElementById('cliBanner');
+  if(cb){
+    cb.innerHTML='';
+    [{l:'Name',id:'p_name'},{l:'Date of Birth',id:'p_dob'},{l:'State',id:'p_state'},{l:'Height',id:'p_height'},{l:'Weight',id:'p_weight'}].forEach(function(f){
+      var d=mk('div',''); d.innerHTML='<div class="cli-lbl">'+f.l+'</div><div class="cli-val">'+(S.answers[f.id]||'--')+'</div>';
+      cb.appendChild(d);
+    });
+  }
+  var container=document.getElementById('sumSections');
+  if(!container) return;
+  container.innerHTML='';
+  SECTIONS.forEach(function(sec){
+    var qids=S.answered.filter(function(id){ return QMap[id]&&QMap[id].sec===sec.id; });
+    if(!qids.length) return;
+    var block=mk('div','sum-sec');
+    var hdr=mk('div','sum-sec-hdr');
+    var ttl=mk('div','sum-sec-title'); ttl.textContent=sec.label;
+    var eBtn=mk('button','edit-btn'); eBtn.textContent='Edit';
+    eBtn.onclick=(function(s){ return function(){ openEdit(s); }; })(sec.id);
+    hdr.appendChild(ttl); hdr.appendChild(eBtn); block.appendChild(hdr);
+    var rows=mk('div','sum-rows');
+    if(sec.id==='meds'){
+      qids.forEach(function(id){
+        if(id==='meds_yn'){
+          var r=mk('div','sum-row'); r.innerHTML='<span class="sum-q">'+QMap[id].text+'</span><span class="sum-a">'+(S.answers[id]||'--')+'</span>'; rows.appendChild(r);
+        }
+      });
+      if(S.medications.length>0&&S.answers['meds_yn']==='Yes'){
+        S.medications.forEach(function(med,i){
+          if(!med.name) return;
+          var r2=mk('div','sum-row'); r2.style.flexDirection='column'; r2.style.alignItems='flex-start';
+          var h='<span class="sum-q" style="font-weight:700;color:var(--green2)">Medication '+(i+1)+': '+med.name+'</span>';
+          h+='<div style="padding-left:14px;margin-top:4px;font-size:15px;color:var(--ink2);line-height:1.9">';
+          h+='Dosage: '+(med.dosage||'--')+'<br>Purpose: '+(med.purpose||'--')+'<br>Start Date: '+(med.startDate||'--')+'<br>Dosage changed in past 12 months: '+(med.doseChanged||'--');
+          if(med.doseChanged==='Yes') h+='<br>Previous dose: '+(med.fromDose||'--')+'<br>Reason: '+(med.whyChanged||'--');
+          h+='</div>'; r2.innerHTML=h; rows.appendChild(r2);
+        });
+      }
+    } else {
+      qids.forEach(function(id,i){
+        var q=QMap[id]; var a=S.answers[id];
+        if(!a||a==='__meds_done__'||a==='ok') return;
+        var r3=mk('div','sum-row'); r3.style.animationDelay=(i*0.04)+'s';
+        var aText=a;
+        if(a==='Yes'&&S.yesDetails[id]) aText+=' -- '+S.yesDetails[id];
+        r3.innerHTML='<span class="sum-q">'+q.text+'</span><span class="sum-a">'+aText+'</span>';
+        rows.appendChild(r3);
+      });
+    }
+    block.appendChild(rows); container.appendChild(block);
+  });
+  var ts=document.getElementById('sumTs');
+  if(ts) ts.textContent='Completed: '+new Date().toLocaleString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+function editResponses(){
+  buildSummary();
+  var ss=document.getElementById('sumScreen');
+  if(ss){ ss.style.display=''; ss.classList.add('show'); }
+  speak('To edit your responses, scroll through each section and click the Edit button next to any section you would like to change. When finished, click Proceed to Submit at the bottom of the page.');
+}
+
+//  EDIT 
+function openEdit(secId){
+  _currentEditSec=secId;
+  stopSpeaking();
+  var sec=SECTIONS.find(function(s){ return s.id===secId; });
+  var ss=document.getElementById('sumScreen'); if(ss)ss.classList.remove('show');
+  var et=document.getElementById('editTitle'); if(et)et.textContent='Edit: '+(sec?sec.label:secId);
+  var container=document.getElementById('editFields'); if(!container)return; container.innerHTML='';
+  var qids=Q.filter(function(q){ return q.sec===secId; }).map(function(q){ return q.id; });
+  if(secId==='meds'){
+    var area2=mk('div',''); area2.style.cssText='display:flex;flex-direction:column;gap:12px';
+    var sq=QMap['meds_yn']; var g4=mk('div','edit-field'); var lbl4=mk('div','inp-label'); lbl4.textContent=sq.text; g4.appendChild(lbl4);
+    var yw=mk('div','yn-wrap');
+    ['Yes','No'].forEach(function(v){
+      var b3=mk('button','yn-btn '+v.toLowerCase()); b3.textContent=(v==='Yes'?'v  Yes':'x  No');
+      if(S.answers['meds_yn']===v) b3.classList.add('sel');
+      b3.onclick=function(){ S.answers['meds_yn']=v; yw.querySelectorAll('.yn-btn').forEach(function(x){ x.classList.remove('sel'); }); b3.classList.add('sel'); };
+      yw.appendChild(b3);
+    });
+    g4.appendChild(yw); container.appendChild(g4);
+    renderMedsUI(area2,'meds_list'); container.appendChild(area2);
+    var es=document.getElementById('editScreen'); if(es){ es.style.display=''; es.classList.add('show'); }
+    return;
+  }
+  qids.forEach(function(id){
+    var q=QMap[id]; if(S.answered.indexOf(id)<0)return;
+    var g5=mk('div','edit-field'); var lbl5=mk('div','inp-label'); lbl5.textContent=q.text; g5.appendChild(lbl5);
+    if(q.type==='yn'){
+      var yw2=mk('div','yn-wrap');
+      var edWrap=mk('div',''); edWrap.style.display=S.answers[id]==='Yes'?'block':'none';
+      var edLbl=mk('div','inp-label'); edLbl.textContent='Please provide more information:'; edLbl.style.marginTop='10px';
+      var edTa=document.createElement('textarea'); edTa.className='inp'; edTa.id='edit_detail_'+id; edTa.style.minHeight='80px'; edTa.value=S.yesDetails[id]||'';
+      edWrap.appendChild(edLbl); edWrap.appendChild(edTa);
+      ['Yes','No'].forEach(function(v){
+        var b4=mk('button','yn-btn '+v.toLowerCase()); b4.textContent=(v==='Yes'?'v  Yes':'x  No');
+        if(S.answers[id]===v) b4.classList.add('sel');
+        b4.onclick=function(){
+          S.answers[id]=v;
+          yw2.querySelectorAll('.yn-btn').forEach(function(x){ x.classList.remove('sel'); }); b4.classList.add('sel');
+          edWrap.style.display=v==='Yes'?'block':'none';
+          if(v==='Yes'){ speak('Please provide more information.'); setTimeout(function(){ edTa.focus(); },400); }
+        };
+        yw2.appendChild(b4);
+      });
+      g5.appendChild(yw2); g5.appendChild(edWrap);
+    } else if(q.type==='textarea'){
+      var ta2=document.createElement('textarea'); ta2.className='inp tall'; ta2.id='edit_'+id; ta2.value=S.answers[id]||''; ta2.placeholder=q.ph||''; g5.appendChild(ta2);
+    } else if(q.type==='choice'){
+      var cw2=mk('div','choice-wrap');
+      q.opts.forEach(function(opt){
+        var b5=mk('button','choice-btn'); b5.textContent=opt;
+        if(S.answers[id]===opt) b5.style.borderColor='var(--green)';
+        b5.onclick=function(){ S.answers[id]=opt; cw2.querySelectorAll('.choice-btn').forEach(function(x){ x.style.borderColor=''; }); b5.style.borderColor='var(--green)'; };
+        cw2.appendChild(b5);
+      });
+      g5.appendChild(cw2);
+    } else {
+      var i4=mkInp('text',q.ph||''); i4.id='edit_'+id; i4.value=S.answers[id]||''; g5.appendChild(i4);
+    }
+    container.appendChild(g5);
+  });
+  var es2=document.getElementById('editScreen'); if(es2){ es2.style.display=''; es2.classList.add('show'); }
+}
+
+function saveEdit(){
+  var qids=Q.filter(function(q){ return q.sec===_currentEditSec; }).map(function(q){ return q.id; });
+  var blocked=false;
+  qids.forEach(function(id){
+    var el=document.getElementById('edit_'+id); if(el) S.answers[id]=el.value.trim()||S.answers[id];
+    var del=document.getElementById('edit_detail_'+id);
+    if(del){
+      var dv=del.value.trim();
+      if(S.answers[id]==='Yes'&&!dv&&QMap[id]&&!QMap[id].noDetail){ del.style.borderColor='var(--red)'; del.focus(); speak('Please provide additional information for questions you answered Yes to before saving.'); blocked=true; return; }
+      if(dv) S.yesDetails[id]=dv;
+    }
+  });
+  if(!blocked) backToSummary();
+}
+
+function backToSummary(){
+  var es=document.getElementById('editScreen'); if(es){ es.classList.remove('show'); es.style.display=''; }
+  buildSummary();
+  var ss=document.getElementById('sumScreen'); if(ss){ ss.style.display=''; ss.classList.add('show'); }
+  _currentEditSec=null;
+}
+
+//  SUBMIT 
+function goToSubmit(){
+  var ss=document.getElementById('sumScreen'); if(ss){ ss.classList.remove('show'); ss.style.display='none'; }
+  var sub=document.getElementById('submitScreen'); if(sub){ sub.style.display=''; sub.classList.add('show'); }
+  speak('One last question. Would you like a password-protected PDF copy of your responses? Please select yes or no below.');
+}
+
+function backFromSubmit(){
+  var sub=document.getElementById('submitScreen'); if(sub){ sub.classList.remove('show'); sub.style.display='none'; }
+  var ss=document.getElementById('sumScreen'); if(ss){ ss.style.display=''; ss.classList.add('show'); }
+}
+
+function handlePdfChoice(wantsPdf){
+  _wantsPdf=wantsPdf;
+  var pw=document.getElementById('pdfOptsWrap');
+  var nw=document.getElementById('noEmailWrap');
+  var yb=document.getElementById('pdfYesBtn');
+  var nb=document.getElementById('pdfNoBtn');
+  if(yb){ yb.style.fontWeight=wantsPdf?'800':'600'; if(wantsPdf)yb.classList.add('sel'); else yb.classList.remove('sel'); }
+  if(nb){ nb.style.fontWeight=!wantsPdf?'800':'600'; if(!wantsPdf)nb.classList.add('sel'); else nb.classList.remove('sel'); }
+  if(pw) pw.style.display=wantsPdf?'block':'none';
+  if(nw) nw.style.display=!wantsPdf?'block':'none';
+  if(wantsPdf){
+    speak('Please enter your email address for a confirmation receipt, and create a 4-digit PIN. Your PDF will be locked with this PIN, so write it down. You will need it to open the file after downloading.');
+    setTimeout(function(){ var em=document.getElementById('clientEmail'); if(em)em.focus(); }, 600);
+  } else {
+    speak('No problem. Last step, please click Submit to Agent below.');
+  }
+}
+
+function submitInterview(){
+  var errEl=document.getElementById('submitErr');
+  if(errEl) errEl.style.display='none';
+  var emailEl=_wantsPdf?document.getElementById('clientEmail'):document.getElementById('clientEmailNopdf');
+  var email=emailEl?(emailEl.value||'').trim():'';
+  if(_wantsPdf){
+    var pinEl=document.getElementById('clientPin');
+    var pin=(pinEl?pinEl.value:'').trim();
+    if(!pin||pin.length!==4){ if(errEl){errEl.textContent='Please enter a valid 4-digit PIN.';errEl.style.display='block';} speak('Please enter a 4-digit PIN to protect your PDF.'); if(pinEl)pinEl.focus(); return; }
+    _origPin=pin;
+    if(email){ var rx=/^[^\s@]+@[^\s@]+\.[^\s@]+$/; if(!rx.test(email)){ if(errEl){errEl.textContent='Please enter a valid email address.';errEl.style.display='block';} speak('Please enter a valid email address.'); if(emailEl){emailEl.style.borderColor='var(--red)';emailEl.focus();} return; } }
+  }
+  var btn=document.getElementById('submitBtn'); if(btn){ btn.textContent='Submitting...'; btn.disabled=true; }
+  function showTY(){
+    var sub=document.getElementById('submitScreen'); if(sub){ sub.classList.remove('show'); sub.style.display='none'; }
+    var ty=document.getElementById('tyScreen'); if(ty){ ty.style.display=''; ty.classList.add('show'); }
+    if(email){ var ta3=document.getElementById('tyEmailAddr'); if(ta3)ta3.textContent=email; var tc=document.getElementById('tyEmailConfirm'); if(tc)tc.style.display='block'; }
+    if(_wantsPdf){ var tp=document.getElementById('tyPdfWrap'); if(tp)tp.style.display='block'; }
+    var fn3=S.introFirstName||'';
+    speak('Thank you'+(fn3?', '+fn3:'')+' for completing the questionnaire. You have successfully submitted your responses. Your agent will review your responses and get back to you shortly with options and recommendations. You may now close this page.');
+  }
+  sendEmailJS(email, function(){
+    if(_wantsPdf){ generatePdf(_origPin, function(){ showTY(); }); }
+    else showTY();
+  }, function(){
+    if(_wantsPdf){ generatePdf(_origPin, function(){ showTY(); }); }
+    else showTY();
+  });
+}
+
+//  EMAILJS 
+function buildEmailSummary(){
+  var lines=[]; var fn4=S.introFirstName||''; var ln4=S.introLastName||'';
+  lines.push('SUBMISSION DATE: '+new Date().toLocaleString());
+  lines.push('CLIENT: '+fn4+' '+ln4); lines.push('');
+  var secs2=[{sec:'personal',label:'PERSONAL INFORMATION'},{sec:'tobacco',label:'TOBACCO USE'},{sec:'meds',label:'CURRENT MEDICATIONS'},{sec:'current',label:'CURRENT HEALTH STATUS'},{sec:'hist36',label:'MEDICAL HISTORY - PAST 36 MONTHS'},{sec:'hist24',label:'MEDICAL HISTORY - PAST 24 MONTHS'},{sec:'diabetes',label:'DIABETES HISTORY'},{sec:'hist12',label:'RECENT MEDICAL ACTIVITY - PAST 12 MONTHS'},{sec:'other_med',label:'OTHER HEALTH CONDITIONS'}];
+  secs2.forEach(function(sec){
+    var qids2=S.answered.filter(function(id){ return QMap[id]&&QMap[id].sec===sec.sec; });
+    if(!qids2.length) return;
+    lines.push('=== '+sec.label+' ===');
+    if(sec.sec==='meds'){ lines.push('Taking medications: '+(S.answers['meds_yn']||'')); if(S.answers['meds_yn']==='Yes') S.medications.forEach(function(med,i){ if(!med.name)return; lines.push('  Med '+(i+1)+': '+med.name+' | '+(med.dosage||'')+' | '+(med.purpose||'')); }); }
+    else { qids2.forEach(function(id){ var q2=QMap[id]; var a2=S.answers[id]; if(!a2||a2==='__meds_done__'||a2==='ok')return; lines.push(q2.text+': '+a2); if(a2==='Yes'&&S.yesDetails[id])lines.push('  Details: '+S.yesDetails[id]); }); }
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+function sendEmailJS(clientEmail, onSuccess, onError){
+  var summary2=buildEmailSummary(); var fn5=S.introFirstName||''; var ln5=S.introLastName||'';
+  var fullName=fn5+' '+ln5; var date2=new Date().toLocaleString();
+  var agentParams={to_name:'Andrew Waller',from_name:fullName,client_name:fullName,client_email:clientEmail||'Not provided',summary:summary2,submission_date:date2};
+  emailjs.send('service_orh1mdw','template_de6smfq',agentParams)
+    .then(function(){
+      if(clientEmail){
+        var clientParams={to_name:fullName,from_name:'LTC Specialists',client_name:fullName,client_email:clientEmail,summary:'Your responses have been securely submitted to your agent. If you requested a PDF copy, please use the download link and your PIN to access your responses.',submission_date:date2};
+        return emailjs.send('service_orh1mdw','template_fkg4nhk',clientParams);
+      }
+      return Promise.resolve();
+    })
+    .then(function(){ onSuccess(); })
+    .catch(function(err){ console.warn('EmailJS error:',err); onSuccess(); });
+}
+
+//  PDF 
+function buildPdfContent(){
+  var lines2=[]; var fn6=S.introFirstName||''; var ln6=S.introLastName||'';
+  lines2.push('LTC SPECIALISTS - Short-Term Care Pre-Screening');
+  lines2.push('Client: '+fn6+' '+ln6);
+  lines2.push('Submitted: '+new Date().toLocaleString());
+  lines2.push(''); lines2.push('='.repeat(50)); lines2.push('');
+  var secs3=[{sec:'personal',label:'PERSONAL INFORMATION'},{sec:'tobacco',label:'TOBACCO USE'},{sec:'meds',label:'CURRENT MEDICATIONS'},{sec:'current',label:'CURRENT HEALTH STATUS'},{sec:'hist36',label:'MEDICAL HISTORY - PAST 36 MONTHS'},{sec:'hist24',label:'MEDICAL HISTORY - PAST 24 MONTHS'},{sec:'diabetes',label:'DIABETES HISTORY'},{sec:'hist12',label:'RECENT MEDICAL ACTIVITY - PAST 12 MONTHS'},{sec:'other_med',label:'OTHER HEALTH CONDITIONS'}];
+  secs3.forEach(function(sec){
+    var qids3=S.answered.filter(function(id){ return QMap[id]&&QMap[id].sec===sec.sec; });
+    if(!qids3.length) return;
+    lines2.push(sec.label); lines2.push('-'.repeat(40));
+    if(sec.sec==='meds'){
+      lines2.push('Taking medications: '+(S.answers['meds_yn']||''));
+      if(S.answers['meds_yn']==='Yes') S.medications.forEach(function(med,i){ if(!med.name)return; lines2.push(''); lines2.push('Medication '+(i+1)+': '+med.name); lines2.push('  Dosage: '+(med.dosage||'N/A')); lines2.push('  Purpose: '+(med.purpose||'N/A')); lines2.push('  Start Date: '+(med.startDate||'N/A')); if(med.doseChanged==='Yes'){ lines2.push('  Dosage Changed: Yes'); lines2.push('  Previous Dose: '+(med.fromDose||'N/A')); lines2.push('  Reason: '+(med.whyChanged||'N/A')); } else lines2.push('  Dosage Changed: No'); });
+    } else {
+      qids3.forEach(function(id){ var q3=QMap[id]; var a3=S.answers[id]; if(!a3||a3==='__meds_done__'||a3==='ok')return; lines2.push(''); lines2.push('Q: '+q3.text); lines2.push('A: '+a3); if(a3==='Yes'&&S.yesDetails[id])lines2.push('   Details: '+S.yesDetails[id]); });
+    }
+    lines2.push('');
+  });
+  lines2.push('='.repeat(50)); lines2.push('Confidential - LTC Specialists');
+  return lines2;
+}
+
+function generatePdf(pin, onDone){
+  try{
+    var doc=new window.jspdf.jsPDF({
+    orientation:'portrait',
+    unit:'mm',
+    format:'a4',
+    encryption:{
+      userPassword:pin,
+      ownerPassword:pin+'owner',
+      userPermissions:['print','copy','modify','annot-forms']
+    }
+  });
+    var plines=buildPdfContent(); var margin=20; var y=32;
+    var pageH=doc.internal.pageSize.getHeight(); var pageW=doc.internal.pageSize.getWidth();
+    doc.setFillColor(34,58,94); doc.rect(0,0,pageW,22,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.text('LTC SPECIALISTS',margin,14);
+    doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.text('Short-Term Care Pre-Screening - Confidential',margin,20);
+    doc.setTextColor(30,30,30); doc.setFontSize(10);
+    plines.slice(3).forEach(function(line){
+      if(y>pageH-20){ doc.addPage(); y=20; }
+      if(!line){ y+=4; return; }
+      if(line.startsWith('===')){doc.setDrawColor(133,178,52);doc.line(margin,y,pageW-margin,y);y+=6;return;}
+      if(line.startsWith('---')){doc.setDrawColor(200,200,200);doc.line(margin,y,pageW-margin,y);y+=5;return;}
+      if(line===line.toUpperCase()&&line.length>3&&!line.startsWith('Q:')&&!line.startsWith('A:')){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(133,178,52);doc.text(line,margin,y);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(30,30,30);y+=7;return;}
+      if(line.startsWith('Q: ')){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(60,60,60);var w=doc.splitTextToSize(line,pageW-margin*2);doc.text(w,margin,y);y+=w.length*5;doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);return;}
+      if(line.startsWith('A: ')){doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(133,178,52);var aw=doc.splitTextToSize(line,pageW-margin*2);doc.text(aw,margin,y);y+=aw.length*5+2;doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);return;}
+      doc.setFontSize(9); var w2=doc.splitTextToSize(line,pageW-margin*2); doc.text(w2,margin,y); y+=w2.length*5;
+    });
+    var tp=doc.internal.getNumberOfPages();
+    for(var p=1;p<=tp;p++){ doc.setPage(p); doc.setFontSize(8); doc.setTextColor(150,150,150); doc.text('LTC Specialists - Confidential | Page '+p+' of '+tp,margin,pageH-8); }
+    _pdfBytes=doc.output('arraybuffer'); onDone(true);
+  } catch(err){ console.warn('PDF error:',err); onDone(false); }
+}
+
+function downloadPdf(){
+  if(!_pdfBytes){ alert('PDF not ready. Please submit first.'); return; }
+  var blob=new Blob([_pdfBytes],{type:'application/pdf'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url;
+  var fn7=S.introFirstName||'client';
+  a.download='STC-PreScreening-'+fn7+'-'+new Date().toLocaleDateString('en-US').replace(/\//g,'-')+'.pdf';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+//  HELPERS 
+function mk(tag,cls){ var el=document.createElement(tag); if(cls)el.className=cls; return el; }
+function mkInp(type,ph){ var i=mk('input','inp'); i.type=type; i.placeholder=ph||''; return i; }
+function contBtn(){ var b=mk('button','cont-btn'); b.textContent='Continue'; return b; }
+function backBtn(){
+  var b=mk('button','back-btn'); b.textContent='Back';
+  b.onclick=function(){
+    if(S.answered.length>0){
+      var p=S.answered[S.answered.length-1];
+      S.answered.pop(); delete S.answers[p];
+      if(S.yesDetails) delete S.yesDetails[p];
+      showQ(p);
+    }
+  };
+  return b;
+}
+
+//  INIT 
+window.addEventListener('load', function(){
+  // Preload browser voices
+  if(window.speechSynthesis){
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged=function(){ window.speechSynthesis.getVoices(); };
+  }
+  // Welcome fires on Next button click (guaranteed user gesture)
+  // No auto-trigger needed - clickNext() handles it
+});
+
+</script>
+</body>
+</html>
